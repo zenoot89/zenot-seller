@@ -3261,12 +3261,19 @@
             <div style="max-width:560px;margin-top:18px" id="bl-form">
 
               <p class="admin-nav-group-label" style="margin:0 0 4px">Foto halaman bio</p>
-              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Foto tegak, model di tengah, bagian bawah agak kosong untuk logo.</p>
+              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Pilih foto, lalu geser dan perbesar sampai posisinya pas.</p>
               <div style="margin-bottom:20px">
-                <img id="bl-hero-preview" alt="Pratinjau foto bio" style="display:none;width:180px;aspect-ratio:4/5;object-fit:cover;object-position:center top;border-radius:10px;margin-bottom:10px"/>
+                <div id="bl-hero-frame" style="display:none;position:relative;width:240px;height:300px;overflow:hidden;border-radius:10px;margin-bottom:10px;touch-action:none;background:#eee">
+                  <img id="bl-hero-preview" alt="Pratinjau foto bio" draggable="false" style="position:absolute;max-width:none;user-select:none"/>
+                </div>
+                <label id="bl-hero-zoomrow" style="display:none;align-items:center;gap:8px;width:240px;font-size:12px;color:var(--sec);margin-bottom:10px">Perbesar <input type="range" id="bl-hero-zoom" min="1" max="3" step="0.01" value="1" oninput="zoomBioHero(+this.value)" style="flex:1"/></label>
                 <input type="file" accept="image/*" class="bl-field" id="bl-hero-file" onchange="pickBioHero(this)" disabled style="display:block;font-size:12px;margin-bottom:8px"/>
                 <button type="button" class="btn-edit bl-field" id="bl-hero-remove" onclick="removeBioHero()" disabled style="display:none;padding:6px 12px">Hapus foto</button>
               </div>
+
+              <p class="admin-nav-group-label" style="margin:0 0 4px">Tagline</p>
+              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Kalimat di bawah logo. Kalau dikosongkan, dipakai "Rajutan Bandung untuk sekeluarga."</p>
+              <input class="form-input bl-field" id="bl-tagline" maxlength="60" placeholder="Rajutan Bandung untuk sekeluarga." disabled style="margin-bottom:20px"/>
 
               <p class="admin-nav-group-label" style="margin:0 0 10px">Website</p>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
@@ -3877,44 +3884,101 @@ function toggleProdFilterPanel(btn) {
 function closeProdFilterSheet() {
   if (document.getElementById('prod-filter-panel').classList.contains('show')) toggleProdFilterPanel(document.getElementById('prod-filter-btn'));
 }
-// Foto bagian atas halaman /bio. null = tidak diubah, '' = dihapus.
-let bioHeroBlob = null, bioHeroChange = null;
+// Foto bagian atas halaman /bio. bioCrop = foto baru yang sedang diatur posisinya.
+let bioCrop = null, bioHeroChange = null, bioHeroHasTagline = false;
+const HERO_W = 240, HERO_H = 300;
 
 function showBioHero(url){
   const img = document.getElementById('bl-hero-preview');
-  if (url) img.src = url; else img.removeAttribute('src');
-  img.style.display = url ? 'block' : 'none';
+  if (url){
+    img.src = url;
+    img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top';
+  } else img.removeAttribute('src');
+  document.getElementById('bl-hero-frame').style.display = url ? 'block' : 'none';
+  document.getElementById('bl-hero-frame').style.cursor = '';
+  document.getElementById('bl-hero-zoomrow').style.display = 'none';
   document.getElementById('bl-hero-remove').style.display = url ? '' : 'none';
 }
 
-async function pickBioHero(input){
+function drawBioCrop(){
+  const c = bioCrop, w = c.img.naturalWidth * c.base * c.zoom, h = c.img.naturalHeight * c.base * c.zoom;
+  c.x = Math.min(0, Math.max(HERO_W - w, c.x));
+  c.y = Math.min(0, Math.max(HERO_H - h, c.y));
+  document.getElementById('bl-hero-preview').style.cssText = `position:absolute;max-width:none;user-select:none;pointer-events:none;width:${w}px;height:${h}px;left:${c.x}px;top:${c.y}px`;
+}
+
+function zoomBioHero(zoom){
+  if (!bioCrop) return;
+  const k = zoom / bioCrop.zoom; // perbesar dari tengah bingkai
+  bioCrop.x = HERO_W / 2 - (HERO_W / 2 - bioCrop.x) * k;
+  bioCrop.y = HERO_H / 2 - (HERO_H / 2 - bioCrop.y) * k;
+  bioCrop.zoom = zoom;
+  drawBioCrop();
+}
+
+function pickBioHero(input){
   const file = input.files && input.files[0];
   if (!file) return;
   const status = document.getElementById('bl-status');
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    bioHeroBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.82));
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const base = Math.max(HERO_W / img.naturalWidth, HERO_H / img.naturalHeight);
+    bioCrop = { img, base, zoom: 1, x: (HERO_W - img.naturalWidth * base) / 2, y: 0 };
     bioHeroChange = null;
-    showBioHero(URL.createObjectURL(bioHeroBlob));
+    showBioHero(url);
+    document.getElementById('bl-hero-frame').style.cursor = 'grab';
+    document.getElementById('bl-hero-zoomrow').style.display = 'flex';
+    document.getElementById('bl-hero-zoom').value = 1;
+    drawBioCrop();
     status.textContent = '';
-  } catch (_) {
+  };
+  img.onerror = () => {
     input.value = '';
     status.textContent = 'Foto tidak bisa dibaca. Pakai file JPG atau PNG.';
-  }
+  };
+  img.src = url;
 }
 
+function exportBioCrop(){
+  const c = bioCrop, k = c.base * c.zoom;
+  const sw = HERO_W / k, sh = HERO_H / k;
+  const out = Math.min(1200, Math.round(sw));
+  const canvas = document.createElement('canvas');
+  canvas.width = out; canvas.height = Math.round(out * HERO_H / HERO_W);
+  const cx = canvas.getContext('2d');
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(c.img, -c.x / k, -c.y / k, sw, sh, 0, 0, canvas.width, canvas.height);
+  return new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+}
+
+(function initBioCropDrag(){
+  const frame = document.getElementById('bl-hero-frame');
+  let last = null;
+  frame.addEventListener('pointerdown', e => {
+    if (!bioCrop) return;
+    last = { x: e.clientX, y: e.clientY };
+    frame.setPointerCapture(e.pointerId);
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!last || !bioCrop) return;
+    bioCrop.x += e.clientX - last.x; bioCrop.y += e.clientY - last.y;
+    last = { x: e.clientX, y: e.clientY };
+    drawBioCrop();
+  });
+  const stop = () => { last = null; };
+  frame.addEventListener('pointerup', stop);
+  frame.addEventListener('pointercancel', stop);
+})();
+
 function removeBioHero(){
-  bioHeroBlob = null; bioHeroChange = '';
+  bioCrop = null; bioHeroChange = '';
   document.getElementById('bl-hero-file').value = '';
   showBioHero('');
 }
 
 async function loadBioLinks(){
-  bioHeroBlob = null; bioHeroChange = null;
+  bioCrop = null; bioHeroChange = null;
   document.getElementById('bl-hero-file').value = '';
   const { data } = await sb.from('bio_links').select('*').eq('id', 1).maybeSingle();
   if (data){
@@ -3928,6 +3992,8 @@ async function loadBioLinks(){
     document.getElementById('bl-ig').value = data.ig_url || '';
     document.getElementById('bl-tiktok').value = data.tiktok_url || '';
     showBioHero(data.hero_url || '');
+    bioHeroHasTagline = 'tagline' in data;
+    document.getElementById('bl-tagline').value = data.tagline || '';
   }
   lockBioFields();
 }
@@ -3966,17 +4032,28 @@ async function saveBioLinks(){
   };
   const status = document.getElementById('bl-status');
   status.textContent = 'Menyimpan...';
-  if (bioHeroBlob){
+  if (bioCrop){
+    const blob = await exportBioCrop();
+    if (!blob){
+      status.textContent = 'Gagal memotong foto. Pilih foto lain.';
+      return;
+    }
     const path = `bio-${Date.now()}.jpg`;
-    const { error: upErr } = await sb.storage.from('product-photos').upload(path, bioHeroBlob, { contentType: 'image/jpeg' });
+    const { error: upErr } = await sb.storage.from('product-photos').upload(path, blob, { contentType: 'image/jpeg' });
     if (upErr){
       status.textContent = 'Gagal unggah foto: ' + upErr.message;
       return;
     }
     bioHeroChange = sb.storage.from('product-photos').getPublicUrl(path).data.publicUrl;
-    bioHeroBlob = null;
+    bioCrop = null;
   }
   if (bioHeroChange !== null) payload.hero_url = bioHeroChange;
+  const tagline = document.getElementById('bl-tagline').value.trim();
+  if (bioHeroHasTagline) payload.tagline = tagline;
+  else if (tagline){
+    status.textContent = 'Kolom tagline belum ada di database. Jalankan SQL tagline dulu.';
+    return;
+  }
   const { error } = await sb.from('bio_links').upsert(payload);
   if (error){
     status.textContent = 'Gagal: ' + error.message;
