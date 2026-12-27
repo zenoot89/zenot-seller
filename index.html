@@ -3268,7 +3268,7 @@
                 </div>
               </div>
 
-              <p class="admin-nav-group-label" style="margin:0 0 4px">Marketplace Wanita</p>
+              <p class="admin-nav-group-label" style="margin:0 0 4px">Marketplace</p>
               <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Kosongkan kalau belum ada — otomatis tidak tampil di /bio.</p>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
                 <div>
@@ -3282,19 +3282,6 @@
                 <div>
                   <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Lazada</label>
                   <input class="form-input bl-field" id="bl-lazada" placeholder="https://lazada.co.id/shop/..." disabled/>
-                </div>
-              </div>
-
-              <p class="admin-nav-group-label" style="margin:0 0 4px">Marketplace Pria</p>
-              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Kosongkan kalau belum ada — otomatis tidak tampil di /bio.</p>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
-                <div>
-                  <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Shopee</label>
-                  <input class="form-input bl-field" id="bl-pria-shopee" placeholder="https://shopee.co.id/..." disabled/>
-                </div>
-                <div>
-                  <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Lazada</label>
-                  <input class="form-input bl-field" id="bl-pria-lazada" placeholder="https://lazada.co.id/shop/..." disabled/>
                 </div>
               </div>
 
@@ -3889,8 +3876,6 @@ async function loadBioLinks(){
     document.getElementById('bl-shopee').value = data.shopee_url || '';
     document.getElementById('bl-tiktokshop').value = data.tiktokshop_url || '';
     document.getElementById('bl-lazada').value = data.lazada_url || '';
-    document.getElementById('bl-pria-shopee').value = data.pria_shopee_url || '';
-    document.getElementById('bl-pria-lazada').value = data.pria_lazada_url || '';
     document.getElementById('bl-wa').value = data.wa_number || '';
     document.getElementById('bl-alamat').value = data.alamat_text || '';
     document.getElementById('bl-maps').value = data.maps_url || '';
@@ -3925,8 +3910,6 @@ async function saveBioLinks(){
     shopee_url: document.getElementById('bl-shopee').value.trim(),
     tiktokshop_url: document.getElementById('bl-tiktokshop').value.trim(),
     lazada_url: document.getElementById('bl-lazada').value.trim(),
-    pria_shopee_url: document.getElementById('bl-pria-shopee').value.trim(),
-    pria_lazada_url: document.getElementById('bl-pria-lazada').value.trim(),
     wa_number: document.getElementById('bl-wa').value.trim(),
     alamat_text: document.getElementById('bl-alamat').value.trim(),
     maps_url: document.getElementById('bl-maps').value.trim(),
