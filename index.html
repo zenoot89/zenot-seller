@@ -3260,6 +3260,14 @@
 
             <div style="max-width:560px;margin-top:18px" id="bl-form">
 
+              <p class="admin-nav-group-label" style="margin:0 0 4px">Foto beranda toko (HP)</p>
+              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Foto tegak. Pilih, lalu geser dan perbesar. Sisakan bagian bawah untuk judul.</p>
+              <div id="bl-home-frame" style="display:none;position:relative;width:180px;height:320px;overflow:hidden;border-radius:10px;margin-bottom:10px;touch-action:none;background:#eee"><img id="bl-home-preview" alt="Pratinjau foto beranda" draggable="false" style="position:absolute;max-width:none"/></div>
+              <input type="range" id="bl-home-zoom" min="1" max="3" step="0.01" value="1" aria-label="Perbesar" style="display:none;width:180px;margin-bottom:10px"/>
+              <input type="file" accept="image/*" class="bl-field" id="bl-home-file" disabled style="display:block;font-size:12px;margin-bottom:12px"/>
+              <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Judul di atas foto</label>
+              <input class="form-input bl-field" id="bl-home-title" maxlength="60" placeholder="Playful Knitwear, Everyday Confidence" disabled style="margin-bottom:24px"/>
+
               <p class="admin-nav-group-label" style="margin:0 0 4px">Foto halaman bio</p>
               <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Pilih foto, lalu geser dan perbesar sampai posisinya pas.</p>
               <div style="margin-bottom:20px">
@@ -3981,7 +3989,67 @@ function removeBioHero(){
   showBioHero('');
 }
 
+// Foto beranda toko (HP), bingkai 9:16
+const homeCrop = { img: null, zoom: 1, x: 0, y: 0, has: false };
+const HW = 180, HH = 320;
+const $h = id => document.getElementById('bl-home-' + id);
+function drawHomeCrop(){
+  const c = homeCrop, k = Math.max(HW / c.img.naturalWidth, HH / c.img.naturalHeight) * c.zoom;
+  const w = c.img.naturalWidth * k, h = c.img.naturalHeight * k;
+  c.x = Math.min(0, Math.max(HW - w, c.x)); c.y = Math.min(0, Math.max(HH - h, c.y));
+  $h('preview').style.cssText = `position:absolute;max-width:none;pointer-events:none;width:${w}px;height:${h}px;left:${c.x}px;top:${c.y}px`;
+}
+function resetHomeCrop(url){
+  homeCrop.img = null;
+  $h('file').value = ''; $h('zoom').style.display = 'none';
+  $h('frame').style.display = url ? 'block' : 'none';
+  if (url){ $h('preview').src = url; $h('preview').style.cssText = 'width:100%;height:100%;object-fit:cover'; }
+}
+(function initHomeCrop(){
+  $h('file').onchange = () => {
+    const file = $h('file').files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.max(HW / img.naturalWidth, HH / img.naturalHeight);
+      Object.assign(homeCrop, { img, zoom: 1, x: (HW - img.naturalWidth * k) / 2, y: 0 });
+      $h('preview').src = url; $h('frame').style.display = 'block';
+      $h('zoom').style.display = 'block'; $h('zoom').value = 1;
+      drawHomeCrop();
+    };
+    img.onerror = () => { document.getElementById('bl-status').textContent = 'Foto tidak bisa dibaca. Pakai file JPG atau PNG.'; };
+    img.src = url;
+  };
+  $h('zoom').oninput = () => {
+    const c = homeCrop; if (!c.img) return;
+    const z = +$h('zoom').value, r = z / c.zoom;
+    c.x = HW / 2 - (HW / 2 - c.x) * r; c.y = HH / 2 - (HH / 2 - c.y) * r; c.zoom = z;
+    drawHomeCrop();
+  };
+  let last = null;
+  const frame = $h('frame');
+  frame.onpointerdown = e => { last = e; frame.setPointerCapture(e.pointerId); };
+  frame.onpointermove = e => {
+    if (!last || !homeCrop.img) return;
+    homeCrop.x += e.clientX - last.clientX; homeCrop.y += e.clientY - last.clientY; last = e;
+    drawHomeCrop();
+  };
+  frame.onpointerup = frame.onpointercancel = () => { last = null; };
+})();
+async function uploadHomeCrop(){
+  const c = homeCrop, k = Math.max(HW / c.img.naturalWidth, HH / c.img.naturalHeight) * c.zoom;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(1080, Math.round(HW / k)); canvas.height = Math.round(canvas.width * HH / HW);
+  canvas.getContext('2d').drawImage(c.img, -c.x / k, -c.y / k, HW / k, HH / k, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+  const path = `home-${Date.now()}.jpg`;
+  const { error } = await sb.storage.from('product-photos').upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return sb.storage.from('product-photos').getPublicUrl(path).data.publicUrl;
+}
+
 async function loadBioLinks(){
+  resetHomeCrop('');
   bioCrop = null; bioHeroChange = null;
   document.getElementById('bl-hero-file').value = '';
   const { data } = await sb.from('bio_links').select('*').eq('id', 1).maybeSingle();
@@ -3997,6 +4065,9 @@ async function loadBioLinks(){
     document.getElementById('bl-tiktok').value = data.tiktok_url || '';
     showBioHero(data.hero_url || '');
     bioHeroHasTagline = 'tagline' in data;
+    homeCrop.has = 'home_hero_url' in data;
+    resetHomeCrop(data.home_hero_url || '');
+    $h('title').value = data.home_title || '';
     bioHasYoutube = 'youtube_url' in data;
     document.getElementById('bl-youtube').value = data.youtube_url || '';
     document.getElementById('bl-tagline').value = data.tagline || '';
@@ -4064,6 +4135,16 @@ async function saveBioLinks(){
   if (bioHasYoutube) payload.youtube_url = youtube;
   else if (youtube){
     status.textContent = 'Kolom YouTube belum ada di database. Jalankan SQL YouTube dulu.';
+    return;
+  }
+  if (homeCrop.has){
+    payload.home_title = $h('title').value.trim();
+    if (homeCrop.img){
+      try { payload.home_hero_url = await uploadHomeCrop(); }
+      catch (e) { status.textContent = 'Gagal unggah foto beranda: ' + e.message; return; }
+    }
+  } else if (homeCrop.img || $h('title').value.trim()){
+    status.textContent = 'Kolom beranda belum ada di database. Jalankan SQL beranda dulu.';
     return;
   }
   const { error } = await sb.from('bio_links').upsert(payload);
