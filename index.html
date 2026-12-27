@@ -3326,6 +3326,10 @@
                   <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">TikTok</label>
                   <input class="form-input bl-field" id="bl-tiktok" placeholder="https://tiktok.com/@zenoot.id" disabled/>
                 </div>
+                <div>
+                  <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">YouTube</label>
+                  <input class="form-input bl-field" id="bl-youtube" placeholder="https://youtube.com/@namachannel" disabled/>
+                </div>
               </div>
 
               <div id="bl-edit-actions" style="display:none;gap:10px;align-items:center">
@@ -3885,7 +3889,7 @@ function closeProdFilterSheet() {
   if (document.getElementById('prod-filter-panel').classList.contains('show')) toggleProdFilterPanel(document.getElementById('prod-filter-btn'));
 }
 // Foto bagian atas halaman /bio. bioCrop = foto baru yang sedang diatur posisinya.
-let bioCrop = null, bioHeroChange = null, bioHeroHasTagline = false;
+let bioCrop = null, bioHeroChange = null, bioHeroHasTagline = false, bioHasYoutube = false;
 const HERO_W = 240, HERO_H = 300;
 
 function showBioHero(url){
@@ -3993,6 +3997,8 @@ async function loadBioLinks(){
     document.getElementById('bl-tiktok').value = data.tiktok_url || '';
     showBioHero(data.hero_url || '');
     bioHeroHasTagline = 'tagline' in data;
+    bioHasYoutube = 'youtube_url' in data;
+    document.getElementById('bl-youtube').value = data.youtube_url || '';
     document.getElementById('bl-tagline').value = data.tagline || '';
   }
   lockBioFields();
@@ -4052,6 +4058,12 @@ async function saveBioLinks(){
   if (bioHeroHasTagline) payload.tagline = tagline;
   else if (tagline){
     status.textContent = 'Kolom tagline belum ada di database. Jalankan SQL tagline dulu.';
+    return;
+  }
+  const youtube = document.getElementById('bl-youtube').value.trim();
+  if (bioHasYoutube) payload.youtube_url = youtube;
+  else if (youtube){
+    status.textContent = 'Kolom YouTube belum ada di database. Jalankan SQL YouTube dulu.';
     return;
   }
   const { error } = await sb.from('bio_links').upsert(payload);
