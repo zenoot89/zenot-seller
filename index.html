@@ -2079,24 +2079,38 @@
             <button type="button" class="st-btn" id="st-tab-notif" onclick="stTab('notif')">Notifikasi</button>
             <button type="button" class="st-btn" id="st-tab-dekor" onclick="stTab('dekor')">Dekorasi</button>
           </div>
-          <div class="admin-card" id="st-pane-dekor">
-            <h3 class="admin-card-title">Dekorasi Toko</h3>
-              <p class="admin-nav-group-label" style="margin:0 0 4px">Foto beranda toko (HP)</p>
-              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Foto tegak. Pilih, lalu geser dan perbesar. Sisakan bagian bawah untuk judul.</p>
-              <div id="bl-home-frame" style="display:none;position:relative;width:180px;height:320px;overflow:hidden;border-radius:10px;margin-bottom:10px;touch-action:none;background:#eee"><img id="bl-home-preview" alt="Pratinjau foto beranda" draggable="false" style="position:absolute;max-width:none"/></div>
-              <input type="range" id="bl-home-zoom" min="1" max="3" step="0.01" value="1" aria-label="Perbesar" style="display:none;width:180px;margin-bottom:10px"/>
-              <input type="file" accept="image/*" id="bl-home-file" style="display:block;font-size:12px;margin-bottom:12px"/>
-              <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Judul di atas foto</label>
-              <input class="form-input" id="bl-home-title" maxlength="60" placeholder="Playful Knitwear, Everyday Confidence" style="margin-bottom:24px"/>
-
-              <p class="admin-nav-group-label" style="margin:0 0 4px">Kunjungi toko kami (beranda HP)</p>
-              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Alamat dan link Maps diambil dari Link Toko.</p>
-              <img id="dk-store-preview" alt="Foto toko" style="display:none;width:240px;border-radius:10px;margin-bottom:10px"/>
-              <input type="file" accept="image/*" id="dk-store-file" style="display:block;font-size:12px;margin-bottom:12px"/>
-              <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Jam buka</label>
-              <input class="form-input" id="dk-hours" maxlength="60" placeholder="Setiap hari, 09.00–19.00" style="margin-bottom:16px"/>
-              <div><button type="button" class="st-btn" id="dk-save" onclick="saveDekor()">Simpan</button></div>
-              <p id="dk-status" style="font-size:12px;margin-top:8px"></p>
+          <div id="st-pane-dekor">
+            <style>
+              .dk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:stretch}
+              .dk-grid>.admin-card{margin:0}
+              .dk-bar{position:sticky;bottom:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;background:#fff;border-top:1px solid #e5e5e8;padding:14px 16px;margin-top:16px;border-radius:12px;z-index:5}
+              #st-pane-dekor input:disabled{opacity:.6}
+            </style>
+            <div class="dk-grid">
+              <div class="admin-card">
+                <p style="font-size:14px;font-weight:600;margin:0 0 4px">Foto beranda toko (HP)</p>
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 12px">Foto tegak. Geser dan perbesar, sisakan bagian bawah untuk judul.</p>
+                <div id="bl-home-frame" style="display:none;position:relative;width:180px;height:320px;overflow:hidden;border-radius:10px;margin-bottom:10px;touch-action:none;background:#eee"><img id="bl-home-preview" alt="Pratinjau foto beranda" draggable="false" style="position:absolute;max-width:none"/></div>
+                <input type="range" id="bl-home-zoom" min="1" max="3" step="0.01" value="1" aria-label="Perbesar" style="display:none;width:180px;margin-bottom:10px"/>
+                <input type="file" accept="image/*" id="bl-home-file" disabled style="display:block;font-size:12px;margin-bottom:12px"/>
+                <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Judul di atas foto</label>
+                <input class="form-input" id="bl-home-title" maxlength="60" placeholder="Playful Knitwear, Everyday Confidence" disabled/>
+              </div>
+              <div class="admin-card">
+                <p style="font-size:14px;font-weight:600;margin:0 0 4px">Kunjungi toko kami (HP)</p>
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 12px">Alamat dan link Maps diambil dari Link Toko.</p>
+                <img id="dk-store-preview" alt="Foto toko" style="display:none;width:100%;max-width:360px;height:320px;object-fit:cover;border-radius:10px;margin-bottom:10px"/>
+                <input type="file" accept="image/*" id="dk-store-file" disabled style="display:block;font-size:12px;margin-bottom:12px"/>
+                <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Jam buka</label>
+                <input class="form-input" id="dk-hours" maxlength="60" placeholder="Setiap hari, 09.00–19.00" disabled/>
+              </div>
+            </div>
+            <div class="dk-bar">
+              <p id="dk-status" style="font-size:12px;margin:0 auto 0 0"></p>
+              <button type="button" class="st-btn" id="dk-cancel" onclick="loadDekor()" style="display:none">Batal</button>
+              <button type="button" class="st-btn" id="dk-save" onclick="saveDekor()" style="display:none">Simpan</button>
+              <button type="button" class="st-btn" id="dk-edit" onclick="dkEditMode(true)">Edit</button>
+            </div>
           </div>
           <div class="admin-card" id="st-pane-notif" style="display:none">
             <h3 class="admin-card-title">Notifikasi</h3>
@@ -4077,9 +4091,17 @@ function dkStorePreview(url){
 }
 document.getElementById('dk-store-file').onchange = e => { const f = e.target.files[0]; dkStorePreview(f ? URL.createObjectURL(f) : ''); };
 let dkReady = false;
+function dkEditMode(on){
+  if (on && !dkReady) return;
+  ['bl-home-file','bl-home-title','bl-home-zoom','dk-store-file','dk-hours'].forEach(id => document.getElementById(id).disabled = !on);
+  document.getElementById('bl-home-frame').style.pointerEvents = on ? '' : 'none';
+  document.getElementById('dk-edit').style.display = on ? 'none' : '';
+  document.getElementById('dk-save').style.display = document.getElementById('dk-cancel').style.display = on ? '' : 'none';
+  document.getElementById('dk-save').disabled = false;
+}
 async function loadDekor(){
   const status = document.getElementById('dk-status');
-  dkReady = false; status.textContent = 'Memuat...';
+  dkReady = false; dkEditMode(false); status.textContent = 'Memuat...';
   document.getElementById('dk-store-file').value = '';
   const { data, error } = await sb.from('bio_links').select('*').eq('id', 1).maybeSingle();
   if (error || !data){ status.textContent = 'Gagal memuat. Buka ulang halaman ini.'; return; }
