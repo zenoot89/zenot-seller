@@ -3772,8 +3772,11 @@ function visitStore() {
 })();
 
 // ===================== BAGIKAN TOKO: tab Link web + Kode QR =====================
-const SHARE_STORE_URL = 'https://zenoot.web.id';
-const SHARE_QR_URL = 'https://zenoot.web.id/?utm_source=qr';
+const SHARE_TARGETS = {
+  toko: { url: 'https://zenoot.web.id', qr: 'https://zenoot.web.id/?utm_source=qr', file: 'zenoot-qr.png', note: 'Scan untuk membuka toko.' },
+  bio: { url: 'https://zenoot.web.id/bio/', qr: 'https://zenoot.web.id/bio/?utm_source=qr', file: 'zenoot-qr-bio.png', note: 'Scan untuk membuka halaman bio. Cocok untuk TQ card.' }
+};
+let shareTarget = 'toko';
 let shareQrReady = false;
 
 function shareStore() {
@@ -3784,12 +3787,21 @@ function shareStore() {
 function openShareModal() {
   const m = document.getElementById('share-modal');
   if (!m) return;
-  const t = document.getElementById('share-url-text');
-  if (t) t.textContent = SHARE_STORE_URL;
   const nb = document.getElementById('share-native-btn');
   if (nb) nb.style.display = navigator.share ? '' : 'none';
+  setShareTarget('toko');
   switchShareTab('link');
   m.classList.add('open');
+}
+
+// Pilih yang dibagikan: toko atau halaman bio
+function setShareTarget(name) {
+  shareTarget = name;
+  shareQrReady = false;
+  document.getElementById('share-url-text').textContent = SHARE_TARGETS[name].url;
+  document.getElementById('share-qr-note').textContent = SHARE_TARGETS[name].note;
+  ['toko', 'bio'].forEach(n => document.getElementById('share-target-' + n).classList.toggle('primary', n === name));
+  if (document.getElementById('share-panel-qr').classList.contains('active')) renderShareQr();
 }
 
 function closeShareModal() {
@@ -3807,7 +3819,7 @@ function copyShareLink() {
   const fallback = () => {
     // Cadangan untuk browser tanpa Clipboard API / konteks tidak aman
     const ta = document.createElement('textarea');
-    ta.value = SHARE_STORE_URL;
+    ta.value = SHARE_TARGETS[shareTarget].url;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
@@ -3816,10 +3828,10 @@ function copyShareLink() {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
-    showToast(ok ? 'Link toko disalin' : 'Gagal menyalin, coba lagi');
+    showToast(ok ? 'Link disalin' : 'Gagal menyalin, coba lagi');
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(SHARE_STORE_URL).then(() => showToast('Link toko disalin'), fallback);
+    navigator.clipboard.writeText(SHARE_TARGETS[shareTarget].url).then(() => showToast('Link disalin'), fallback);
   } else {
     fallback();
   }
@@ -3830,7 +3842,7 @@ function nativeShareStore() {
   navigator.share({
     title: 'Zenoot',
     text: 'Cek koleksi Zenoot di sini!',
-    url: 'https://zenoot.web.id?utm_source=share'
+    url: SHARE_TARGETS[shareTarget].url + '?utm_source=share'
   }).catch(() => {});
 }
 
@@ -3858,7 +3870,7 @@ function renderShareQr() {
   if (!canvas) return;
   if (typeof qrcode !== 'function') { showToast('Pustaka QR gagal dimuat, refresh halaman'); return; }
   const qr = qrcode(0, 'M');
-  qr.addData(SHARE_QR_URL);
+  qr.addData(SHARE_TARGETS[shareTarget].qr);
   qr.make();
   drawQrToCanvas(qr, canvas, 1024);
   shareQrReady = true;
@@ -3872,7 +3884,7 @@ function downloadShareQr() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'zenoot-qr.png';
+    a.download = SHARE_TARGETS[shareTarget].file;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -9689,6 +9701,10 @@ sb.auth.onAuthStateChange((event, session) => {
       <h3 class="modal-title" id="share-modal-title">Bagikan Toko</h3>
       <button class="modal-close" onclick="closeShareModal()" aria-label="Tutup">✕</button>
     </div>
+    <div class="share-actions" style="margin-bottom:12px">
+      <button type="button" class="share-btn primary" id="share-target-toko" onclick="setShareTarget('toko')">Toko</button>
+      <button type="button" class="share-btn" id="share-target-bio" onclick="setShareTarget('bio')">Link Bio</button>
+    </div>
     <div class="share-tabs" role="tablist">
       <button class="share-tab active" role="tab" data-share-tab="link" onclick="switchShareTab('link')">Link Web</button>
       <button class="share-tab" role="tab" data-share-tab="qr" onclick="switchShareTab('qr')">Kode QR</button>
@@ -9703,7 +9719,7 @@ sb.auth.onAuthStateChange((event, session) => {
     <div class="share-panel" id="share-panel-qr">
       <div class="share-qr-wrap">
         <div class="share-qr-frame"><canvas id="share-qr-canvas" width="300" height="300"></canvas></div>
-        <p class="share-qr-note">Scan untuk membuka toko. Aman dicetak untuk kartu, paket, atau banner.</p>
+        <p class="share-qr-note" id="share-qr-note"></p>
         <div class="share-actions" style="width:100%">
           <button class="share-btn primary" onclick="downloadShareQr()">Unduh PNG</button>
         </div>
