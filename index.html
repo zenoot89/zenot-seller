@@ -3321,7 +3321,7 @@
               </div>
 
               <p class="admin-nav-group-label" style="margin:0 0 4px">Marketplace</p>
-              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Kosongkan kalau belum ada — otomatis tidak tampil di /bio.</p>
+              <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Kosongkan kalau belum ada — otomatis tidak tampil di /bio dan footer web.</p>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
                 <div>
                   <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Shopee</label>
@@ -3366,6 +3366,10 @@
                 <div>
                   <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">YouTube</label>
                   <input class="form-input bl-field" id="bl-youtube" placeholder="https://youtube.com/@namachannel" disabled/>
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--sec);display:block;margin-bottom:4px">Pinterest</label>
+                  <input class="form-input bl-field" id="bl-pinterest" placeholder="https://pinterest.com/namaakun" disabled/>
                 </div>
               </div>
 
@@ -3960,6 +3964,7 @@ function closeProdFilterSheet() {
   if (document.getElementById('prod-filter-panel').classList.contains('show')) toggleProdFilterPanel(document.getElementById('prod-filter-btn'));
 }
 // Foto bagian atas halaman /bio. bioCrop = foto baru yang sedang diatur posisinya.
+let bioHasPinterest = false;
 let bioCrop = null, bioHeroChange = null, bioHeroHasTagline = false, bioHasYoutube = false;
 const HERO_W = 240, HERO_H = 300;
 
@@ -4190,6 +4195,8 @@ async function loadBioLinks(){
     showBioHero(data.hero_url || '');
     bioHeroHasTagline = 'tagline' in data;
     bioHasYoutube = 'youtube_url' in data;
+    bioHasPinterest = 'pinterest_url' in data;
+    document.getElementById('bl-pinterest').value = data.pinterest_url || '';
     document.getElementById('bl-youtube').value = data.youtube_url || '';
     document.getElementById('bl-tagline').value = data.tagline || '';
   }
@@ -4256,6 +4263,12 @@ async function saveBioLinks(){
   if (bioHasYoutube) payload.youtube_url = youtube;
   else if (youtube){
     status.textContent = 'Kolom YouTube belum ada di database. Jalankan SQL YouTube dulu.';
+    return;
+  }
+  const pinterest = document.getElementById('bl-pinterest').value.trim();
+  if (bioHasPinterest) payload.pinterest_url = pinterest;
+  else if (pinterest){
+    status.textContent = 'Kolom Pinterest belum ada di database. Jalankan SQL Pinterest dulu.';
     return;
   }
   const { error } = await sb.from('bio_links').upsert(payload);
